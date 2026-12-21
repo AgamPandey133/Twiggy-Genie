@@ -1,0 +1,19 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Twiggy Genie: MERN commerce backend, MCP server, and streaming AI ordering assistant",
+  "workspaces": [
+    "server"
+  ],
+  "scripts": {
+    "dev:server": "npm --workspace server run dev",
+    "build:server": "npm --workspace server run build",
+    "seed": "npm --workspace server run seed",
+    "test:server": "npm --workspace server test",
+    "typecheck": "npm --workspace server run typecheck"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

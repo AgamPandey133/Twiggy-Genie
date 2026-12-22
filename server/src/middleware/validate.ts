@@ -12,3 +12,15 @@ export function validateBody<T extends ZodTypeAny>(schema: T) {
     next();
   };
 }
+
+export function validateQuery<T extends ZodTypeAny>(schema: T) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const parsed = schema.safeParse(req.query);
+    if (!parsed.success) {
+      next(parsed.error);
+      return;
+    }
+    res.locals.validatedQuery = parsed.data;
+    next();
+  };
+}

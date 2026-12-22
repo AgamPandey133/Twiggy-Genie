@@ -1,9 +1,11 @@
 import { createApp } from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
+import { startOrderSimulator, stopOrderSimulator } from './services/orderSimulator.js';
 
 async function main(): Promise<void> {
   await connectDB();
+  startOrderSimulator();
   const app = createApp();
 
   const server = app.listen(env.PORT, () => {
@@ -12,6 +14,7 @@ async function main(): Promise<void> {
 
   const shutdown = async (signal: string) => {
     console.log(`Received ${signal}, shutting down...`);
+    stopOrderSimulator();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

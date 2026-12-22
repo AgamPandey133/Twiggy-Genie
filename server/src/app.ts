@@ -4,9 +4,12 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.js';
+import { cartRouter } from './routes/cart.js';
 import { evalRouter } from './routes/eval.js';
 import { healthRouter } from './routes/health.js';
+import { ordersRouter } from './routes/orders.js';
 import { profileRouter } from './routes/profile.js';
+import { restaurantsRouter } from './routes/restaurants.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -34,6 +37,9 @@ export function createApp(): express.Express {
   app.use('/api/auth', authRouter);
   app.use('/api/profile', profileRouter);
   app.use('/api/eval', evalRouter);
+  app.use('/api/restaurants', restaurantsRouter);
+  app.use('/api/cart', cartRouter);
+  app.use('/api/orders', ordersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

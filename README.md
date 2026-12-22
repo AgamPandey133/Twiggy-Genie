@@ -2,7 +2,7 @@
 
 Order food from any AI assistant over MCP — built with a **MERN + TypeScript** stack on free-tier infrastructure.
 
-> **Build Progress:** Day 1 complete (foundation, dataset, Mongoose models, idempotent seed, auth/profile, and `POST /api/eval/token`). Commerce API & guardrails (Day 2), `/mcp` server (Day 3), Genie web app (Day 4), and evals/deployment (Day 5) follow.
+> **Build Progress:** Day 2 complete (Commerce API, hard code-level guardrails, confirmation ID flow, order lifecycle simulator, and 13/13 tests passing). Remote `/mcp` server (Day 3), Genie web app (Day 4), and evals/deployment (Day 5) follow.
 
 ## Free-Tier Stack
 
@@ -18,11 +18,28 @@ Order food from any AI assistant over MCP — built with a **MERN + TypeScript**
 - [x] **M1** Auth, user profiles (`veg | jain | eggetarian | nonveg`, allergens, budget, address), per-user token isolation
 - [x] **Contract** `POST /api/eval/token` creates an isolated user and returns `{"token": "..."}`
 - [x] Dataset seeded with original IDs (`R001`–`R120`, `D0001`–`D3000`)
-- [ ] **M2** Commerce API (search, filters, ETA, menus, carts, order lifecycle simulator)
+- [x] **M2** Commerce API (search, filters, ETA = prep + Haversine travel, menus, single-restaurant carts, order lifecycle simulator `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, closed-restaurant rules)
 - [ ] **M3** Remote Streamable HTTP `/mcp` server (8 required tools)
 - [ ] **M4** Genie streaming web agent (React + SSE)
-- [ ] **M5** Hard guardrails in code (diet, allergen, closed restaurant, `> ₹2,000`, prompt injection defense)
+- [x] **M5** Hard guardrails in code (diet hierarchy, allergen blocks incl. egg defense-in-depth, closed restaurant, `> ₹2,000` second confirmation, atomic single-use `cartHash`-bound confirmation IDs, generic prompt-injection sanitizer)
 - [ ] **M6** End-to-end eval harness & results
+
+## Commerce API Endpoints (Day 2)
+
+All require `Authorization: Bearer <token>`.
+
+- `GET /api/restaurants` — filters: `city`, `cuisine`, `query`, `diet`, `excludeAllergens`, `maxPrice`, `minRating`, `minSpice`, `maxSpice`, `maxEta`, `openOnly`, `sortBy` (`rating | eta | price`), `limit`
+- `GET /api/restaurants/:id` — sanitized details + ETA breakdown
+- `GET /api/restaurants/:id/menu` — dishes annotated with `safeForUser` & `blockedReasons`
+- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/:dishId`, `DELETE /api/cart/items/:dishId`, `DELETE /api/cart`
+- `POST /api/orders/preview` — validates live DB prices/guardrails, returns `confirmationId`, `expiresAt`, `requiresHighValueConfirm`
+- `POST /api/orders` — requires valid, unexpired, unused, `cartHash`-matching `confirmationId` (and `confirmHighValue: true` above `₹2,000`)
+- `GET /api/orders`, `GET /api/orders/:orderId`, `POST /api/orders/:orderId/cancel` (allowed only in `PLACED`/`ACCEPTED`)
+
+### Pricing & ETA Defaults
+
+- **Delivery ETA:** `prepMinutes + max(5, round(distanceKm * 4))` (Haversine distance at ~15 km/h urban speed).
+- **Pricing:** `deliveryFee = subtotal >= ₹499 ? ₹0 : ₹25`, `tax = round(subtotal * 0.05)`, `total = subtotal + deliveryFee + tax`.
 
 ## Local Setup (Day 1)
 
@@ -73,3 +90,4 @@ Password is set via `DEMO_USER_PASSWORD` in `.env` (default in `.env.example`: `
 ## AI Usage Log
 
 - **Day 1:** Used AI assistant to inspect dataset quirks (`spice_level` starts at `0`, 9 closed restaurants, 8 non-standard descriptions including prompt injections), design the free-tier MERN + TypeScript schema, scaffold the monorepo, and write Day 1 auth/profile/eval-token routes and tests.
+- **Day 2:** Used AI assistant to implement ETA/pricing helpers, code-level diet/allergen/closed-restaurant/high-value guardrails, generic prompt-injection sanitization verified against all 8 flagged restaurant descriptions, single-restaurant cart service, atomic `cartHash`-bound confirmation IDs, order lifecycle simulator (`PLACED → DELIVERED`), Commerce REST routes, and Day 2 integration tests.

@@ -7,6 +7,7 @@ import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
 import { evalRouter } from './routes/eval.js';
 import { healthRouter } from './routes/health.js';
+import { mcpRouter } from './routes/mcp.js';
 import { ordersRouter } from './routes/orders.js';
 import { profileRouter } from './routes/profile.js';
 import { restaurantsRouter } from './routes/restaurants.js';
@@ -29,6 +30,7 @@ export function createApp(): express.Express {
         callback(null, false);
       },
       credentials: true,
+      exposedHeaders: ['Mcp-Session-Id'],
     }),
   );
   app.use(express.json({ limit: '1mb' }));
@@ -40,6 +42,7 @@ export function createApp(): express.Express {
   app.use('/api/restaurants', restaurantsRouter);
   app.use('/api/cart', cartRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/mcp', mcpRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

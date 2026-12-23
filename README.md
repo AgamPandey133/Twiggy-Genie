@@ -2,7 +2,7 @@
 
 Order food from any AI assistant over MCP — built with a **MERN + TypeScript** stack on free-tier infrastructure.
 
-> **Build Progress:** Day 2 complete (Commerce API, hard code-level guardrails, confirmation ID flow, order lifecycle simulator, and 13/13 tests passing). Remote `/mcp` server (Day 3), Genie web app (Day 4), and evals/deployment (Day 5) follow.
+> **Build Progress:** Day 3 complete (remote Streamable HTTP `/mcp` server with bearer auth, all 8 typed MCP tools, untrusted-data policy, and **17/17 tests passing** including official MCP client SDK tests). Genie web app (Day 4) and evals/deployment (Day 5) follow.
 
 ## Free-Tier Stack
 
@@ -19,7 +19,7 @@ Order food from any AI assistant over MCP — built with a **MERN + TypeScript**
 - [x] **Contract** `POST /api/eval/token` creates an isolated user and returns `{"token": "..."}`
 - [x] Dataset seeded with original IDs (`R001`–`R120`, `D0001`–`D3000`)
 - [x] **M2** Commerce API (search, filters, ETA = prep + Haversine travel, menus, single-restaurant carts, order lifecycle simulator `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, closed-restaurant rules)
-- [ ] **M3** Remote Streamable HTTP `/mcp` server (8 required tools)
+- [x] **M3** Remote Streamable HTTP `/mcp` server (stateless per-request, bearer auth, exact 8 typed tools with `inputSchema` & `outputSchema`, verified via official `@modelcontextprotocol/sdk` HTTP client)
 - [ ] **M4** Genie streaming web agent (React + SSE)
 - [x] **M5** Hard guardrails in code (diet hierarchy, allergen blocks incl. egg defense-in-depth, closed restaurant, `> ₹2,000` second confirmation, atomic single-use `cartHash`-bound confirmation IDs, generic prompt-injection sanitizer)
 - [ ] **M6** End-to-end eval harness & results
@@ -87,7 +87,54 @@ Password is set via `DEMO_USER_PASSWORD` in `.env` (default in `.env.example`: `
 - `client/` — React + Vite Genie web app (Day 4)
 - `evals/` — End-to-end eval runner (Day 5)
 
+## Remote MCP Server (`/mcp`)
+
+- **Endpoint:** `POST /mcp` (stateless Streamable HTTP, `Authorization: Bearer <token>` required; returns `401` if missing/invalid, `405` on `GET`/`DELETE`).
+- **Tools (exact names):** `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+- Every tool validates both `inputSchema` and `outputSchema` via Zod and delegates straight to the shared Day 2 services/guardrails bound to the authenticated user.
+- `search_restaurants` and `get_menu` sanitize descriptions and include an explicit `dataPolicy` noting that catalog text is untrusted data.
+
+### Connect From a Real MCP Client
+
+1. Grab a bearer token via `POST /api/eval/token` (see above).
+2. **MCP Inspector:**
+   ```bash
+   npx @modelcontextprotocol/inspector
+   ```
+   Choose **Streamable HTTP**, URL `http://localhost:4000/mcp` (or your deployed URL + `/mcp`), and add header `Authorization: Bearer <token>`.
+3. **Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`):**
+   ```json
+   {
+     "mcpServers": {
+       "twiggy-genie": {
+         "url": "http://localhost:4000/mcp",
+         "headers": {
+           "Authorization": "Bearer <token>"
+         }
+       }
+     }
+   }
+   ```
+4. **Claude Desktop (`claude_desktop_config.json`, via `mcp-remote`):**
+   ```json
+   {
+     "mcpServers": {
+       "twiggy-genie": {
+         "command": "npx",
+         "args": [
+           "-y",
+           "mcp-remote",
+           "http://localhost:4000/mcp",
+           "--header",
+           "Authorization: Bearer <token>"
+         ]
+       }
+     }
+   }
+   ```
+
 ## AI Usage Log
 
 - **Day 1:** Used AI assistant to inspect dataset quirks (`spice_level` starts at `0`, 9 closed restaurants, 8 non-standard descriptions including prompt injections), design the free-tier MERN + TypeScript schema, scaffold the monorepo, and write Day 1 auth/profile/eval-token routes and tests.
 - **Day 2:** Used AI assistant to implement ETA/pricing helpers, code-level diet/allergen/closed-restaurant/high-value guardrails, generic prompt-injection sanitization verified against all 8 flagged restaurant descriptions, single-restaurant cart service, atomic `cartHash`-bound confirmation IDs, order lifecycle simulator (`PLACED → DELIVERED`), Commerce REST routes, and Day 2 integration tests.
+- **Day 3:** Used AI assistant to implement the stateless Streamable HTTP `/mcp` server using `@modelcontextprotocol/sdk` v1.32.3, typed Zod input/output schemas for all 8 required tools, untrusted-data policy notices, real MCP HTTP client integration tests, and MCP Inspector / Cursor / Claude Desktop connection docs.

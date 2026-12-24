@@ -9,6 +9,7 @@ import {
   placeOrder,
   previewOrder,
 } from '../services/orderService.js';
+import { orderEvents } from '../services/orderSimulator.js';
 
 const placeOrderSchema = z.object({
   confirmationId: z.string().optional(),
@@ -56,6 +57,75 @@ ordersRouter.get('/:orderId', async (req, res, next) => {
   try {
     const order = await getOrderForUser(req.user!, req.params.orderId);
     res.json({ order });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// G3: Live order tracking pushed over SSE.
+ordersRouter.get('/:orderId/stream', async (req, res, next) => {
+  try {
+    const initialOrder = await getOrderForUser(req.user!, req.params.orderId);
+    const targetOrderId = initialOrder.orderId;
+    const ownerId = req.user!.id;
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const writeStatus = (payload: unknown) => {
+      if (res.writableEnded) return;
+      res.write(`event: status\ndata: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    writeStatus({
+      orderId: initialOrder.orderId,
+      status: initialOrder.status,
+      statusHistory: initialOrder.statusHistory,
+      etaMinutes: initialOrder.etaMinutes,
+      updatedAt: initialOrder.updatedAt,
+    });
+
+    if (initialOrder.status === 'DELIVERED' || initialOrder.status === 'CANCELLED') {
+      res.end();
+      return;
+    }
+
+    const onStatus = (event: {
+      orderId: string;
+      userId: string;
+      status: string;
+      statusHistory: unknown[];
+      etaMinutes: number;
+      updatedAt: string;
+    }) => {
+      if (event.orderId !== targetOrderId || event.userId !== ownerId) return;
+      writeStatus({
+        orderId: event.orderId,
+        status: event.status,
+        statusHistory: event.statusHistory,
+        etaMinutes: event.etaMinutes,
+        updatedAt: event.updatedAt,
+      });
+      if (event.status === 'DELIVERED' || event.status === 'CANCELLED') {
+        cleanup();
+        if (!res.writableEnded) res.end();
+      }
+    };
+
+    const heartbeat = setInterval(() => {
+      if (!res.writableEnded) res.write(': keepalive\n\n');
+    }, 15000);
+
+    const cleanup = () => {
+      clearInterval(heartbeat);
+      orderEvents.off('status', onStatus);
+    };
+
+    orderEvents.on('status', onStatus);
+    req.on('close', cleanup);
   } catch (err) {
     next(err);
   }

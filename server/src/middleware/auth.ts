@@ -29,6 +29,7 @@ export async function requireAuth(
 
     req.user = verified.user;
     req.tokenHash = verified.tokenHash;
+    req.rawToken = token;
     req.isEvalToken = verified.isEval;
     next();
   } catch (err) {

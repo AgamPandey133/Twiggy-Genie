@@ -23,6 +23,7 @@ declare global {
     interface Request {
       user?: PublicUser;
       tokenHash?: string;
+      rawToken?: string;
       isEvalToken?: boolean;
     }
   }

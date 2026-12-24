@@ -130,24 +130,26 @@ export async function addToCart(
   }
 
   if (
+    cart.items.length > 0 &&
+    input.replaceCart
+  ) {
+    cart.items.splice(0, cart.items.length);
+  } else if (
     cart.restaurantId &&
     cart.items.length > 0 &&
     cart.restaurantId !== restaurant.id
   ) {
-    if (!input.replaceCart) {
-      throw new AppError(
-        409,
-        'RESTAURANT_MISMATCH',
-        `Your cart already contains items from ${cart.restaurantName ?? cart.restaurantId}. Clear your cart or pass replaceCart: true to order from ${restaurant.name}.`,
-        {
-          currentRestaurantId: cart.restaurantId,
-          currentRestaurantName: cart.restaurantName,
-          requestedRestaurantId: restaurant.id,
-          requestedRestaurantName: restaurant.name,
-        },
-      );
-    }
-    cart.items.splice(0, cart.items.length);
+    throw new AppError(
+      409,
+      'RESTAURANT_MISMATCH',
+      `Your cart already contains items from ${cart.restaurantName ?? cart.restaurantId}. Clear your cart or pass replaceCart: true to order from ${restaurant.name}.`,
+      {
+        currentRestaurantId: cart.restaurantId,
+        currentRestaurantName: cart.restaurantName,
+        requestedRestaurantId: restaurant.id,
+        requestedRestaurantName: restaurant.name,
+      },
+    );
   }
 
   cart.restaurantId = restaurant.id;

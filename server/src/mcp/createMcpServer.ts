@@ -135,7 +135,7 @@ export function createTwiggyMcpServer(user: PublicUser): McpServer {
     {
       title: 'Add Dish to Cart',
       description:
-        'Add a dish (by dishId, e.g. D0005) to the user cart. Server code hard-blocks closed restaurants, diet violations, and allergens. Cart holds items from one restaurant unless replaceCart is true.',
+        'Add a dish (by dishId, e.g. D0005) to the user cart. Server code hard-blocks closed restaurants, diet violations, and allergens. Pass replaceCart: true to swap out existing cart items or switch restaurants.',
       inputSchema: addToCartInput,
       outputSchema: cartOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

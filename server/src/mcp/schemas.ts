@@ -208,7 +208,7 @@ export const getMenuOutput = {
 export const addToCartInput = {
   dishId: z.string().min(1).max(40).describe('Dish ID to add, e.g. D0005.'),
   quantity: z.number().int().min(1).max(50).optional().describe('Quantity to add (default 1). Adds to existing quantity if already in cart.'),
-  replaceCart: z.boolean().optional().describe('If true, replaces items from another restaurant in the cart.'),
+  replaceCart: z.boolean().optional().describe('If true, clears existing cart items (even from the same restaurant) before adding this dish. Useful for swapping dishes or switching restaurants.'),
 };
 
 export const cartOutput = {

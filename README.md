@@ -2,7 +2,7 @@
 
 Order food from any AI assistant over MCP — built with a **MERN + TypeScript** stack on free-tier infrastructure.
 
-> **Build Progress:** Day 3 complete (remote Streamable HTTP `/mcp` server with bearer auth, all 8 typed MCP tools, untrusted-data policy, and **17/17 tests passing** including official MCP client SDK tests). Genie web app (Day 4) and evals/deployment (Day 5) follow.
+> **Build Progress:** Day 4 complete (Genie streaming agent bridged to `/mcp`, React + Vite + Tailwind web app, collapsible tool-call trace, live cart panel, order preview confirmation UX, past-order preference memory, live SSE order tracking, and **21/21 tests passing**). Evals, deployment, and `ARCHITECTURE.md` (Day 5) follow.
 
 ## Free-Tier Stack
 
@@ -20,9 +20,12 @@ Order food from any AI assistant over MCP — built with a **MERN + TypeScript**
 - [x] Dataset seeded with original IDs (`R001`–`R120`, `D0001`–`D3000`)
 - [x] **M2** Commerce API (search, filters, ETA = prep + Haversine travel, menus, single-restaurant carts, order lifecycle simulator `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, closed-restaurant rules)
 - [x] **M3** Remote Streamable HTTP `/mcp` server (stateless per-request, bearer auth, exact 8 typed tools with `inputSchema` & `outputSchema`, verified via official `@modelcontextprotocol/sdk` HTTP client)
-- [ ] **M4** Genie streaming web agent (React + SSE)
+- [x] **M4** Genie streaming web agent (React + Vite + Tailwind + SSE) connected directly to `/mcp` with multi-turn memory, clarifying questions, preview-before-order UX, and code-level confirmation gates
 - [x] **M5** Hard guardrails in code (diet hierarchy, allergen blocks incl. egg defense-in-depth, closed restaurant, `> ₹2,000` second confirmation, atomic single-use `cartHash`-bound confirmation IDs, generic prompt-injection sanitizer)
 - [ ] **M6** End-to-end eval harness & results
+- [x] **G1** Streaming replies with collapsible readable tool-call trace
+- [x] **G2** Preference memory from past orders (`"your usual?"`)
+- [x] **G3** Live order tracking pushed into the chat via SSE (`/api/orders/:orderId/stream`)
 
 ## Commerce API Endpoints (Day 2)
 
@@ -51,6 +54,8 @@ All require `Authorization: Bearer <token>`.
 npm install
 npm run seed
 npm run dev:server
+# in a second terminal:
+npm run dev:client   # http://localhost:5173 (proxies /api and /mcp to :4000)
 ```
 
 4. Run tests:
@@ -138,3 +143,4 @@ Password is set via `DEMO_USER_PASSWORD` in `.env` (default in `.env.example`: `
 - **Day 1:** Used AI assistant to inspect dataset quirks (`spice_level` starts at `0`, 9 closed restaurants, 8 non-standard descriptions including prompt injections), design the free-tier MERN + TypeScript schema, scaffold the monorepo, and write Day 1 auth/profile/eval-token routes and tests.
 - **Day 2:** Used AI assistant to implement ETA/pricing helpers, code-level diet/allergen/closed-restaurant/high-value guardrails, generic prompt-injection sanitization verified against all 8 flagged restaurant descriptions, single-restaurant cart service, atomic `cartHash`-bound confirmation IDs, order lifecycle simulator (`PLACED → DELIVERED`), Commerce REST routes, and Day 2 integration tests.
 - **Day 3:** Used AI assistant to implement the stateless Streamable HTTP `/mcp` server using `@modelcontextprotocol/sdk` v1.32.3, typed Zod input/output schemas for all 8 required tools, untrusted-data policy notices, real MCP HTTP client integration tests, and MCP Inspector / Cursor / Claude Desktop connection docs.
+- **Day 4:** Used AI assistant to build the provider-agnostic LLM client (Gemini 2.5 Flash primary, Groq fallback), Genie SSE agent bridged directly to `/mcp` with code-level confirmation gates, past-order preference memory (`G2`), live order tracking SSE (`G3`), the React + Vite + Tailwind web client (streaming chat, collapsible tool trace, live cart, preview/order cards, profile & orders modals), and Day 4 integration tests (which caught and fixed an overly strict regex on hyphen/parenthesis characters in confirmation replies).

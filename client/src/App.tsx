@@ -3,6 +3,8 @@ import {
   LogOut,
   Menu,
   MessageSquarePlus,
+  Mic,
+  MicOff,
   Package,
   Send,
   Settings,
@@ -10,6 +12,8 @@ import {
   Sparkles,
   Trash2,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
@@ -17,6 +21,7 @@ import { CartPanel } from './components/CartPanel';
 import { ChatMessageBubble } from './components/ChatMessageBubble';
 import { OrdersModal } from './components/OrdersModal';
 import { ProfileModal } from './components/ProfileModal';
+import { useVoice } from './hooks/useVoice';
 import {
   cancelOrderApi,
   clearCart,
@@ -64,12 +69,51 @@ const EMPTY_CART: Cart = {
   updatedAt: null,
 };
 
-const STARTER_PROMPTS = [
-  'Order something spicy under ₹300 that arrives in 30 minutes',
-  'Suggest a light healthy dinner matching my profile',
-  'Order 10 paneer dishes for the office',
-  'Show me Chaat Hub 1 menu',
-];
+function getTimeOfDayGreeting(): { label: string; prompts: string[] } {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return {
+      label: 'Good morning',
+      prompts: [
+        'Quick South Indian breakfast under ₹300 in 30 minutes',
+        'Something light and healthy for breakfast',
+        'Bhai ek mild Jain breakfast dikhao',
+        'Show me Chaat Hub 1 menu',
+      ],
+    };
+  }
+  if (hour >= 12 && hour < 17) {
+    return {
+      label: 'Good afternoon',
+      prompts: [
+        'Order something spicy under ₹300 that arrives in 30 minutes',
+        'Light lunch matching my diet profile',
+        'Order 10 paneer dishes for the office',
+        'Bhai kuch tasty lunch ₹350 ke andar batao',
+      ],
+    };
+  }
+  if (hour >= 17 && hour < 21) {
+    return {
+      label: 'Good evening',
+      prompts: [
+        'Spicy street food snack under ₹250',
+        'A dessert under ₹150 matching my profile',
+        'Bhai kuch chatpata aur quick deliver hone wala batao',
+        'Order 10 paneer dishes for the office',
+      ],
+    };
+  }
+  return {
+    label: 'Late-night cravings',
+    prompts: [
+      'Order something spicy under ₹300 that arrives in 30 minutes',
+      'Quick comfort dinner matching my profile',
+      'Bhai raat ke liye kuch light aur fast delivery batao',
+      'Show open restaurants near me',
+    ],
+  };
+}
 
 function extractCardsFromToolCalls(toolCalls?: ToolCallTrace[]): {
   preview?: OrderPreview;
@@ -110,6 +154,10 @@ export default function App() {
   const [showOrders, setShowOrders] = useState(false);
   const [showLeftDrawer, setShowLeftDrawer] = useState(false);
   const [showCartDrawer, setShowCartDrawer] = useState(false);
+  const [voiceOutEnabled, setVoiceOutEnabled] = useState(false);
+
+  const voice = useVoice();
+  const timeOfDay = getTimeOfDayGreeting();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeStreamAbort = useRef<AbortController | null>(null);
@@ -333,6 +381,9 @@ export default function App() {
                     : m,
                 ),
               );
+              if (voiceOutEnabled) {
+                voice.speak(donePayload.message);
+              }
             },
             onError(code, msg) {
               setMessages((prev) =>
@@ -365,7 +416,7 @@ export default function App() {
         activeStreamAbort.current = null;
       }
     },
-    [token, streaming, activeConvId, refreshSidebarData],
+    [token, streaming, activeConvId, refreshSidebarData, voiceOutEnabled, voice],
   );
 
   const handleComposerSubmit = (e: FormEvent) => {
@@ -632,14 +683,39 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCartDrawer(true)}
-            className="xl:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span className="tabular-nums">{cart.itemCount}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {voice.ttsSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (voiceOutEnabled) voice.stopSpeaking();
+                  setVoiceOutEnabled((v) => !v);
+                }}
+                title={voiceOutEnabled ? 'Disable spoken replies' : 'Enable spoken replies'}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                  voiceOutEnabled
+                    ? 'bg-orange-50 border-orange-300 text-orange-700'
+                    : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+                }`}
+              >
+                {voiceOutEnabled ? (
+                  <Volume2 className="w-3.5 h-3.5" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden sm:inline">{voiceOutEnabled ? 'Voice On' : 'Voice Off'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowCartDrawer(true)}
+              className="xl:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="tabular-nums">{cart.itemCount}</span>
+            </button>
+          </div>
         </header>
 
         {/* Messages Area */}
@@ -652,15 +728,16 @@ export default function App() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-stone-900">
-                    What are you craving, {user.name.split(' ')[0]}?
+                    {timeOfDay.label}, {user.name.split(' ')[0]}!
                   </h1>
                   <p className="text-sm text-stone-500 mt-1.5 max-w-md mx-auto">
-                    Every reply runs live over <code className="font-mono text-xs">/mcp</code> with
-                    your profile guardrails enforced in code.
+                    Ask in English, Hinglish, or voice — every reply runs live over{' '}
+                    <code className="font-mono text-xs">/mcp</code> with your guardrails enforced in
+                    code.
                   </p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-2.5 max-w-xl mx-auto text-left">
-                  {STARTER_PROMPTS.map((p) => (
+                  {timeOfDay.prompts.map((p) => (
                     <button
                       key={p}
                       type="button"
@@ -693,12 +770,41 @@ export default function App() {
         {/* Composer */}
         <div className="border-t border-stone-200 bg-white px-4 py-3 shrink-0">
           <form onSubmit={handleComposerSubmit} className="max-w-3xl mx-auto flex gap-2">
+            {voice.sttSupported && (
+              <button
+                type="button"
+                disabled={streaming}
+                onClick={() => {
+                  if (voice.listening) {
+                    voice.stopListening();
+                  } else {
+                    voice.startListening((transcript) => {
+                      setInput(transcript);
+                      void sendMessage(transcript);
+                    });
+                  }
+                }}
+                title={voice.listening ? 'Stop listening' : 'Speak your order (en-IN / Hinglish)'}
+                aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
+                className={`px-3 py-2.5 rounded-xl border transition cursor-pointer ${
+                  voice.listening
+                    ? 'bg-red-50 border-red-300 text-red-600 animate-pulse'
+                    : 'bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {voice.listening ? (
+                  <MicOff className="w-4 h-4" />
+                ) : (
+                  <Mic className="w-4 h-4" />
+                )}
+              </button>
+            )}
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={streaming}
-              placeholder='Try "spicy under ₹300 in 30 mins", "make it two", or "swap for less spicy"…'
+              placeholder='Try "spicy under ₹300", "make it two", or "bhai Jain lunch dikhao"…'
               className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 disabled:bg-stone-50"
             />
             <button

@@ -14,6 +14,7 @@
     "build:client": "npm --workspace client run build",
     "seed": "npm --workspace server run seed",
     "test:server": "npm --workspace server test",
+    "eval": "npx tsx evals/run-evals.ts",
     "typecheck": "npm --workspace server run typecheck && npm --workspace client run typecheck"
   },
   "engines": {

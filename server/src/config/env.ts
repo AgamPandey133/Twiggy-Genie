@@ -30,7 +30,7 @@ const envSchema = z.object({
   DEMO_USER_PASSWORD: z.string().min(8).default('TwiggyDemo123!'),
   LLM_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GROQ_API_KEY: z.string().optional(),
   GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
   SELF_MCP_URL: z.string().optional(),

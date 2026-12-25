@@ -190,10 +190,18 @@ async function callGemini(req: LlmTurnRequest, apiKey: string): Promise<LlmTurnR
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
+    const retryMatch = errText.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/);
+    const retryHeader = res.headers.get('retry-after');
+    const retryDelayMs = retryMatch
+      ? Math.ceil(Number(retryMatch[1]) * 1000) + 1000
+      : retryHeader && Number.isFinite(Number(retryHeader))
+        ? Number(retryHeader) * 1000 + 1000
+        : undefined;
     throw new AppError(
       res.status === 429 ? 429 : 502,
       res.status === 429 ? 'LLM_RATE_LIMIT' : 'LLM_PROVIDER_ERROR',
       `Gemini API error (${res.status}): ${errText.slice(0, 300)}`,
+      retryDelayMs !== undefined ? { retryDelayMs } : undefined,
     );
   }
 
@@ -372,6 +380,10 @@ async function callGroq(req: LlmTurnRequest, apiKey: string): Promise<LlmTurnRes
   };
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function createDefaultLlmClient(): LlmClient {
   return {
     async generateTurn(req: LlmTurnRequest): Promise<LlmTurnResponse> {
@@ -402,16 +414,28 @@ export function createDefaultLlmClient(): LlmClient {
         );
       }
 
+      const maxRateLimitRetries = 3;
       let lastError: unknown;
+
       for (const candidate of available) {
-        try {
-          if (candidate.provider === 'gemini') {
-            return await callGemini(req, candidate.key);
+        for (let attempt = 0; attempt <= maxRateLimitRetries; attempt += 1) {
+          try {
+            if (candidate.provider === 'gemini') {
+              return await callGemini(req, candidate.key);
+            }
+            return await callGroq(req, candidate.key);
+          } catch (err) {
+            lastError = err;
+            const isRateLimit = err instanceof AppError && err.code === 'LLM_RATE_LIMIT';
+            if (isRateLimit && attempt < maxRateLimitRetries) {
+              const hint = (err.details as { retryDelayMs?: number } | undefined)?.retryDelayMs;
+              const fallbackMs = Math.min(60_000, 10_000 * 2 ** attempt);
+              const waitMs = Math.min(65_000, Math.max(hint ?? fallbackMs, 2000));
+              await sleep(waitMs);
+              continue;
+            }
+            break;
           }
-          return await callGroq(req, candidate.key);
-        } catch (err) {
-          lastError = err;
-          // Fall through to backup provider on rate limit or transient provider error.
         }
       }
 

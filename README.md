@@ -2,7 +2,12 @@
 
 Order food from any AI assistant over MCP — built with a **MERN + TypeScript** stack on free-tier infrastructure.
 
-> **Status:** All mandatory (`M1–M6`), good-to-have (`G1–G3`), and bonus features (Voice, Hinglish, Time-of-day suggestions) are implemented and verified. See [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams, schema, and design trade-offs.
+- **Live Genie Web App:** https://twiggy-genie-eight-kappa.vercel.app/
+- **Backend API & Health:** https://twiggy-genie-9gdc.onrender.com/api/health
+- **Remote MCP Endpoint:** `https://twiggy-genie-9gdc.onrender.com/mcp` (Streamable HTTP, Bearer token)
+- **Eval Token Endpoint:** `POST https://twiggy-genie-9gdc.onrender.com/api/eval/token`
+
+> **Status:** Deployed live and verified end-to-end. All mandatory (`M1–M6`), good-to-have (`G1–G3`), and bonus features (Voice, Hinglish, Time-of-day suggestions) are implemented and verified. See [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams, schema, and design trade-offs.
 
 ## Feature Status
 

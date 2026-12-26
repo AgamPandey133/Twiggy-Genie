@@ -168,7 +168,16 @@ describe('Day 1 — Seed, Auth, Profile & Eval Token Contract', () => {
     expect(nonvegProfile.body.profile.diet).toBe('nonveg');
   });
 
-  it('validates POST /api/eval/token input strictly', async () => {
+  it('validates POST /api/eval/token input strictly and normalizes diet aliases', async () => {
+    const aliasRes = await request(app)
+      .post('/api/eval/token')
+      .send({ diet: 'non-veg', allergens: [], city: 'Delhi', budget: 500 });
+    expect(aliasRes.status).toBe(201);
+    const aliasProfile = await request(app)
+      .get('/api/profile')
+      .set('Authorization', `Bearer ${aliasRes.body.token as string}`);
+    expect(aliasProfile.body.profile.diet).toBe('nonveg');
+
     const res = await request(app)
       .post('/api/eval/token')
       .send({ diet: 'keto', allergens: [], city: 'Delhi', budget: 500 });

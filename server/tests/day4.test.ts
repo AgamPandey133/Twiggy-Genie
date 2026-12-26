@@ -119,6 +119,7 @@ describe('Day 4 — Genie Agent Bridge, Confirmation Gates, Preferences & Order 
     expect(isExplicitConfirmation('yes')).toBe(true);
     expect(isExplicitConfirmation('Yes, place the order!')).toBe(true);
     expect(isExplicitConfirmation('Yes, place the order (cfm_abc123).')).toBe(true);
+    expect(isExplicitConfirmation('Yes please go ahead and place it')).toBe(true);
     expect(
       isExplicitConfirmation(
         'Yes, I confirm placing this high-value order above ₹2,000 (cfm_abc123).',

@@ -215,7 +215,8 @@ export async function searchRestaurants(
 }
 
 export async function getRestaurantById(user: PublicUser, restaurantId: string) {
-  const restaurant = await RestaurantModel.findOne({ id: restaurantId.trim() }).lean();
+  const normalizedId = restaurantId.trim().toUpperCase();
+  const restaurant = await RestaurantModel.findOne({ id: normalizedId }).lean();
   if (!restaurant) {
     throw new AppError(404, 'RESTAURANT_NOT_FOUND', `Restaurant "${restaurantId}" not found.`);
   }
@@ -259,7 +260,8 @@ export async function getRestaurantMenu(
   restaurantId: string,
   params: GetMenuParams = {},
 ) {
-  const restaurant = await RestaurantModel.findOne({ id: restaurantId.trim() }).lean();
+  const normalizedId = restaurantId.trim().toUpperCase();
+  const restaurant = await RestaurantModel.findOne({ id: normalizedId }).lean();
   if (!restaurant) {
     throw new AppError(404, 'RESTAURANT_NOT_FOUND', `Restaurant "${restaurantId}" not found.`);
   }

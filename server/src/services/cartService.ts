@@ -105,7 +105,7 @@ export async function addToCart(
     throw new AppError(400, 'INVALID_QUANTITY', 'Quantity must be an integer between 1 and 50.');
   }
 
-  const dish = await DishModel.findOne({ id: input.dishId.trim() }).lean();
+  const dish = await DishModel.findOne({ id: input.dishId.trim().toUpperCase() }).lean();
   if (!dish) {
     throw new AppError(404, 'DISH_NOT_FOUND', `Dish "${input.dishId}" not found.`);
   }
@@ -197,7 +197,8 @@ export async function updateCartItemQuantity(
     throw new AppError(404, 'ITEM_NOT_IN_CART', `Dish "${dishId}" is not in your cart.`);
   }
 
-  const idx = cart.items.findIndex((i) => i.dishId === dishId.trim());
+  const normalizedDishId = dishId.trim().toUpperCase();
+  const idx = cart.items.findIndex((i) => i.dishId === normalizedDishId);
   if (idx === -1) {
     throw new AppError(404, 'ITEM_NOT_IN_CART', `Dish "${dishId}" is not in your cart.`);
   }
@@ -212,7 +213,7 @@ export async function updateCartItemQuantity(
     return formatCart(user);
   }
 
-  const dish = await DishModel.findOne({ id: dishId.trim() }).lean();
+  const dish = await DishModel.findOne({ id: normalizedDishId }).lean();
   if (!dish) {
     throw new AppError(404, 'DISH_NOT_FOUND', `Dish "${dishId}" not found.`);
   }

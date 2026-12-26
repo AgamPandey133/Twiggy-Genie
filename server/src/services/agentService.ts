@@ -55,7 +55,7 @@ export type AgentStreamEvent =
 const MAX_TOOL_STEPS = 8;
 
 const EXPLICIT_CONFIRM_PATTERN =
-  /^\s*(yes|yep|yeah|yup|confirm|confirmed|confirm\s+order|go\s+ahead|place\s+(it|the\s+order|order)|proceed|do\s+it|ok\s+(place|confirm|go\s+ahead|yes)|haan|ha|kar\s*do|order\s+kar\s*do|yes\s+please|yes,?\s*(place|confirm|proceed|go\s+ahead|i\s+confirm)[\w\s,₹().-]*)[.!\s]*$/i;
+  /^\s*(yes|yep|yeah|yup|confirm|confirmed|confirm\s+order|go\s+ahead|place\s+(it|the\s+order|order)|proceed|do\s+it|ok\s+(place|confirm|go\s+ahead|yes)|haan|ha|kar\s*do|order\s+kar\s*do|yes\s+please|yes,?\s*(please\s+)?(place|confirm|proceed|go\s+ahead|order|i\s+confirm)[\w\s,₹().-]*)[.!\s]*$/i;
 
 const EXPLICIT_HIGH_VALUE_PATTERN =
   /(yes|confirm|proceed|go\s+ahead|place\s+(it|the\s+order)|haan|kar\s*do|i\s+confirm|high[- ]?value|2000|2,000|above)/i;
